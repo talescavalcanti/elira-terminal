@@ -1,6 +1,6 @@
 # ELIRA — Decifra.IA
 
-Jogo em terminal desenvolvido em **Linguagem C** para a Primeira Entrega Parcial da disciplina de **Programação Imperativa e Funcional (PIF) 2026.2**, dentro do Projeto Integrador 2, **Decifra.IA**.
+Jogo em terminal desenvolvido em **Linguagem C** para as entregas parciais (Unidades 1 e 2) da disciplina de **Programação Imperativa e Funcional (PIF) 2026.2**, dentro do Projeto Integrador 2, **Decifra.IA**.
 
 ## Integrantes da equipe
 
@@ -53,27 +53,65 @@ https://drive.google.com/drive/folders/1vge6VPzMLjnU_J8K4dOXtQmQgG59v2YJ
 
 ## Como compilar e executar
 
-Na versão integrada, o arquivo principal do jogo é:
+O jogo é dividido em cinco arquivos, que precisam ser compilados juntos:
 
-```text
-elira_terminal.c
-```
+| Arquivo | Conteúdo |
+|---|---|
+| `main.c` | Menu principal, sequência das salas, confronto final e funções de leitura |
+| `1990.c` | Sala dos Arquivos |
+| `2008.c` | Escritório de Vigilância |
+| `2046.c` | Terminal de Recuperação da A.R.1.3.L. |
+| `elira.h` | Protótipos e constantes compartilhadas |
+
+É preciso ter um compilador C instalado (por exemplo, `gcc`). No terminal, dentro da pasta do projeto:
 
 ### Windows / PowerShell
 
 ```powershell
-gcc -std=c11 -Wall -Wextra -pedantic .\elira_terminal.c -o elira_terminal
+gcc -std=c11 -Wall -Wextra -pedantic main.c 1990.c 2008.c 2046.c -o elira_terminal
 .\elira_terminal.exe
 ```
 
 ### Linux / macOS
 
 ```bash
-gcc -std=c11 -Wall -Wextra -pedantic ./elira_terminal.c -o elira_terminal
+gcc -std=c11 -Wall -Wextra -pedantic main.c 1990.c 2008.c 2046.c -o elira_terminal
 ./elira_terminal
 ```
 
 O jogo é executado inteiramente pelo terminal. Nas telas com menus, o jogador responde digitando o número da opção desejada e pressionando **Enter**.
+
+---
+
+## Novidades da Unidade 2
+
+Na Unidade 1, os textos, as alternativas e as respostas de cada sala estavam escritos diretamente no meio do código, em sequências de `printf` e `if`. Na Unidade 2, esses dados passaram para **vetores de structs** declarados no início de cada arquivo. As funções das salas apenas percorrem os vetores. Para mudar uma pista, uma alternativa ou o gabarito, basta editar o vetor, sem mexer na lógica.
+
+O comportamento do jogo não mudou: as mesmas entradas produzem exatamente a mesma saída da versão da Unidade 1.
+
+### Dados das missões em vetores
+
+| Sala | Vetores (tipo) | Conteúdo |
+|---|---|---|
+| 1990 | `ARQUIVOS_1990` (`Arquivo1990`) | Os 4 arquivos, a descrição de cada um, a pasta correta (gabarito) e a mensagem de acerto |
+| 1990 | `PASTAS_1990`, `PROTOCOLO_CORES_1990`, `ERRO_CLASSIFICACAO_1990`, `RECOMPENSA_1990` | Pastas, protocolo de cores e mensagens |
+| 1990 | `PERGUNTA_1990` (`Pergunta1990`) | Pergunta final, alternativas, resposta correta e explicações |
+| 2008 | `DOCUMENTOS_2008` (`Documento2008`) | Os 6 documentos do escritório: rótulo do menu, nome no terminal e texto ao examinar |
+| 2008 | `EVIDENCIAS_CORRETAS_2008` | Gabarito: as duas evidências que provam o falso positivo |
+| 2008 | `ACERTO_EVIDENCIAS_2008`, `ACESSO_RESTRITO_2008`, `ORDEM_SUSPENSA_2008`, `RECOMPENSA_2008` e outros | Mensagens da sala |
+| 2046 | `ARQUIVOS_2046` (`Arquivo2046`) | Nome, dispositivo de origem e assinatura de cada arquivo |
+| 2046 | `PRINCIPIOS_2046` (`Principio2046`) | Os 7 princípios e o gabarito (quais são as regras originais de 1990) |
+| 2046 | `CONFIGURACOES_2046` (`Configuracao2046`) | As 3 etapas da configuração final, as opções e a resposta correta |
+| Confronto final | `PERGUNTAS_CONFRONTO` (`PerguntaConfronto`) | Falas de Ariel, alternativas, reação a cada alternativa e resposta correta |
+| Confronto final | `DECISOES_FINAIS`, `FINAIS_CONFRONTO` (`FinalConfronto`) | Alternativas da decisão final e os 4 finais |
+
+### Outros recursos usados
+
+- **`typedef struct`**: todos os tipos de dados das salas listados acima.
+- **`enum`**: `Pasta1990` (pastas de 1990), `Documento2008Id` (documentos de 2008), `DecisaoFinal` e `FinalConfrontoId` (confronto final).
+- **`switch-case`**: comandos do escritório de 2008 (`sala2008`) e escolha do final no confronto (`confrontoFinal`).
+- **Função comum de exibição**: `imprimirLinhas` (em `main.c`, protótipo em `elira.h`) imprime qualquer vetor de textos e é usada por todas as salas.
+- **Macro `TAMANHO_VETOR`** (em `elira.h`): calcula a quantidade de posições de um vetor com `sizeof`, para que os laços não dependam de números fixos.
 
 ---
 
