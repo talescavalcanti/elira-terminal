@@ -115,6 +115,19 @@ O comportamento do jogo não mudou: as mesmas entradas produzem exatamente a mes
 
 ---
 
+## Ponteiros no código (Cap. 9)
+
+| Uso | Onde | Para quê |
+|---|---|---|
+| **Ponteiro para struct de um vetor** | `1990.c`: `const Arquivo1990 *arquivo = &ARQUIVOS_1990[arquivoAtual]` e `const Pergunta1990 *pergunta = &PERGUNTA_1990`. `main.c`: `const FinalConfronto *final = &FINAIS_CONFRONTO[...]` | Acessar os dados da missão atual com `->` sem copiar a struct |
+| **Struct passada por ponteiro para função** | `main.c`: `fazerPerguntaConfronto(const PerguntaConfronto *pergunta)`, chamada com `&PERGUNTAS_CONFRONTO[pergunta]` | A mesma função faz as duas perguntas do confronto; o `const` garante que ela só lê os dados |
+| **Vetor de ponteiros para variáveis** | `2046.c`: `int *principio_anotado[]` guarda os endereços de `achou_fontes`, `achou_incerteza`, `achou_decisao` e `nota_falsa_ariel`; o jogo lê e altera essas variáveis com `*principio_anotado[i]` | Trocar uma sequência de `if` por um acesso direto pelo número do princípio |
+| **Vetor de strings como parâmetro** | `imprimirLinhas(const char *const linhas[], int maximo)` em `main.c` | Recebe o endereço do primeiro texto do vetor e percorre as linhas até achar `NULL` |
+| **Strings como `const char *`** | Todos os campos de texto das structs (`nome`, `rotulo`, `linhas[]` etc.) | Cada campo aponta para um texto constante, sem copiar o texto |
+| **Passagem de endereço para leitura** | `lerOpcaoValida` em `main.c`: `scanf("%d", &valor)` | O `scanf` escreve o número lido no endereço da variável |
+
+---
+
 # Fases
 
 ## 1. 1990 — Sala dos Arquivos
