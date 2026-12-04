@@ -43,6 +43,20 @@ void limparEntrada(void)
     }
 }
 
+/*
+ * Imprime as linhas de um vetor de textos, uma por linha.
+ * Para na primeira posicao NULL ou depois de "maximo" linhas.
+ */
+void imprimirLinhas(const char *const linhas[], int maximo)
+{
+    int i = 0;
+
+    for (i = 0; i < maximo && linhas[i] != NULL; i++)
+    {
+        printf("%s\n", linhas[i]);
+    }
+}
+
 int confrontoFinal(void)
 {
     int pontosDialogo = 0;

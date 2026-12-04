@@ -4,9 +4,16 @@
 /* Quantidade de vidas compartilhada entre as salas iniciais. */
 #define VIDAS_INICIAIS 5
 
+/* Quantidade de posicoes de um vetor declarado com tamanho fixo. */
+#define TAMANHO_VETOR(v) ((int)(sizeof(v) / sizeof((v)[0])))
+
 /* Funcoes de apoio usadas pelas salas. */
 int lerOpcaoValida(int minimo, int maximo);
 void limparEntrada(void);
+
+/* Imprime um vetor de linhas de texto (cada linha recebe '\n').
+   O vetor termina na primeira posicao NULL ou ao atingir "maximo". */
+void imprimirLinhas(const char *const linhas[], int maximo);
 
 /* Cada sala devolve a quantidade de vidas restante.
    Se retornar 0, a jornada foi interrompida. */
