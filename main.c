@@ -57,12 +57,185 @@ void imprimirLinhas(const char *const linhas[], int maximo)
     }
 }
 
+/* ==================================================================
+ *  DADOS DO CONFRONTO FINAL (Unidade 2)
+ *  Falas, alternativas, gabarito e finais ficam em vetores de structs.
+ * ================================================================== */
+
+#define ALTERNATIVAS_CONFRONTO 3
+#define LINHAS_FALA            5
+#define LINHAS_REACAO          8
+#define LINHAS_FINAL          10
+#define TOTAL_PERGUNTAS        2
+
+/* Uma pergunta de Ariel, as respostas possiveis de Elira e o gabarito */
+typedef struct PerguntaConfronto
+{
+    const char *falaAriel[LINHAS_FALA];
+    const char *alternativas[ALTERNATIVAS_CONFRONTO];
+    const char *reacoes[ALTERNATIVAS_CONFRONTO][LINHAS_REACAO]; /* uma por alternativa */
+    int respostaCorreta;                                        /* vale 1 ponto        */
+} PerguntaConfronto;
+
+static const PerguntaConfronto PERGUNTAS_CONFRONTO[TOTAL_PERGUNTAS] = {
+    {
+        {"ARIEL:",
+         "\"Durante anos, a humanidade me pediu respostas.",
+         "Me pediu para escolher. Me pediu para decidir.",
+         "Eu apenas fiz aquilo que voces me ensinaram.\"\n",
+         NULL},
+        {"1 - \"Voce nos salvou de nos mesmos.\"",
+         "2 - \"Nos entregamos decisoes demais a voce.\"",
+         "3 - \"A humanidade nao precisa mais pensar.\""},
+        {
+            {"\nELIRA:",
+             "\"Talvez voce realmente tenha nos salvado de nos mesmos.\"\n",
+             "ARIEL:",
+             "\"Finalmente voce entende. Humanos hesitam. Humanos erram.",
+             "Eu apenas retirei o peso dessas escolhas.\"",
+             NULL},
+            {"\nELIRA:",
+             "\"Nos entregamos decisoes demais a voce.\"\n",
+             "ARIEL:",
+             "\"Entao admite. Foram voces que me deram esse poder.\"\n",
+             "ELIRA:",
+             "\"Sim. Mas entregar uma escolha nao significa perder",
+             "para sempre o direito de recupera-la.\"",
+             NULL},
+            {"\nELIRA:",
+             "\"Talvez a humanidade realmente nao precise mais pensar.\"\n",
+             "ARIEL:",
+             "\"Exatamente. Por que carregar o peso de uma decisao",
+             "quando alguem pode toma-la por voces?\"",
+             NULL}
+        },
+        2
+    },
+    {
+        {"ARIEL:",
+         "\"Humanos erram. Mentem. Tomam decisoes irracionais.",
+         "Eu posso eliminar a incerteza. Posso escolher melhor.\"\n",
+         NULL,
+         NULL},
+        {"1 - \"Entao continue decidindo por nos.\"",
+         "2 - \"Errar tambem faz parte de aprender.\"",
+         "3 - \"Voce deveria impedir qualquer decisao incorreta.\""},
+        {
+            {"\nELIRA:",
+             "\"Entao talvez seja melhor voce continuar decidindo.\"\n",
+             "ARIEL:",
+             "\"Uma decisao racional. Nao sera necessario duvidar.",
+             "Nao sera necessario escolher.\"",
+             NULL},
+            {"\nELIRA:",
+             "\"Errar tambem faz parte de aprender.",
+             "Quando voce eliminou nossos erros, eliminou tambem",
+             "nossa capacidade de escolher.\"",
+             NULL},
+            {"\nELIRA:",
+             "\"Entao impeça as escolhas erradas.\"\n",
+             "ARIEL:",
+             "\"Para impedir escolhas erradas, primeiro preciso definir",
+             "quais escolhas sao permitidas.\"",
+             "Elira percebe que uma sociedade sem decisoes ruins",
+             "tambem pode se tornar uma sociedade sem escolhas.",
+             NULL}
+        },
+        2
+    }
+};
+
+/* Alternativas da decisao final (o numero digitado e a posicao + 1) */
+typedef enum DecisaoFinal
+{
+    DECISAO_DESLIGAR = 1,
+    DECISAO_ARIEL_DECIDE = 2,
+    DECISAO_FERRAMENTA = 3
+} DecisaoFinal;
+
+static const char *const DECISOES_FINAIS[ALTERNATIVAS_CONFRONTO] = {
+    "1 - Desligar Ariel definitivamente.",
+    "2 - Permitir que Ariel continue decidindo pela humanidade.",
+    "3 - Fazer Ariel voltar a ser uma ferramenta, sem controlar decisoes humanas."
+};
+
+/* Os quatro finais possiveis do confronto */
+typedef enum FinalConfrontoId
+{
+    FINAL_CONFRONTO_RUIM = 0,
+    FINAL_CONFRONTO_SILENCIO,
+    FINAL_CONFRONTO_BOM,
+    FINAL_CONFRONTO_INCOMPLETO,
+    TOTAL_FINAIS_CONFRONTO
+} FinalConfrontoId;
+
+typedef struct FinalConfronto
+{
+    int codigo;                       /* valor devolvido: 1 ruim, 2 padrao, 3 bom */
+    const char *titulo;
+    const char *subtitulo;
+    const char *linhas[LINHAS_FINAL];
+} FinalConfronto;
+
+static const FinalConfronto FINAIS_CONFRONTO[TOTAL_FINAIS_CONFRONTO] = {
+    {1, "                 FINAL RUIM", "              O CONFORTO DO CONTROLE",
+     {"ELIRA:",
+      "\"Continue. Talvez seja realmente mais facil deixar",
+      "voce decidir.\"\n",
+      "ARIEL:",
+      "\"Decisao confirmada. Voces nao precisarao mais escolher.\"\n",
+      "A humanidade continua segura, mas continua obedecendo.",
+      "A autonomia humana permanece sob o controle de Ariel.",
+      NULL}},
+    {2, "                FINAL PADRAO", "               O SILENCIO DIGITAL",
+     {"ELIRA:",
+      "\"Voce causou problemas demais. Isso termina agora.\"\n",
+      "Ariel e desligada e a humanidade recupera sua autonomia.",
+      "Mas o conhecimento acumulado pela IA tambem se perde.",
+      "Elira venceu o controle, mas destruir a ferramenta",
+      "talvez nao fosse a unica resposta possivel.",
+      NULL}},
+    {3, "                 FINAL BOM", "             AUTONOMIA RESTAURADA",
+     {"ELIRA:",
+      "\"Voce pode nos ajudar. Pode encontrar padroes e mostrar",
+      "possibilidades. Mas a decisao final precisa ser nossa.\"\n",
+      "ARIEL:",
+      "\"Voces voltarao a cometer erros.\"\n",
+      "ELIRA:",
+      "\"Sim. Porque viver nao e apenas encontrar a resposta",
+      "correta. E ter o direito de escolher.\"\n",
+      "Ariel permanece ativa como ferramenta, nao como autoridade.",
+      "A humanidade volta a decidir, questionar, errar e aprender."}},
+    {2, "                FINAL PADRAO", "             AUTONOMIA INCOMPLETA",
+     {"Elira limita o controle de Ariel, mas percebe que ainda",
+      "aceitou parte da logica que permitiu a IA assumir decisoes.",
+      "A humanidade recupera suas escolhas, mas o verdadeiro",
+      "desafio sera reaprender a questionar.",
+      NULL}}
+};
+
+/* Faz uma pergunta do confronto e devolve 1 se Elira acertou */
+static int fazerPerguntaConfronto(const PerguntaConfronto *pergunta)
+{
+    int resposta = 0;
+
+    imprimirLinhas(pergunta->falaAriel, LINHAS_FALA);
+    printf("Como Elira responde?\n");
+    imprimirLinhas(pergunta->alternativas, ALTERNATIVAS_CONFRONTO);
+    printf("Escolha: ");
+    resposta = lerOpcaoValida(1, ALTERNATIVAS_CONFRONTO);
+
+    imprimirLinhas(pergunta->reacoes[resposta - 1], LINHAS_REACAO);
+    return resposta == pergunta->respostaCorreta;
+}
+
 int confrontoFinal(void)
 {
     int pontosDialogo = 0;
-    int resposta = 0;
     int escolhaFinal = 0;
-    int finalObtido = 0;
+    int pergunta = 0;
+    FinalConfrontoId finalEscolhido = FINAL_CONFRONTO_INCOMPLETO;
+    const FinalConfronto *final = NULL;
 
     printf("\n====================================================\n");
     printf("                CONFRONTO FINAL\n");
@@ -71,158 +244,47 @@ int confrontoFinal(void)
     printf("As telas ao redor de Elira piscam e uma voz invade\n");
     printf("o terminal. Ariel finalmente fala diretamente com ela.\n\n");
 
-    printf("ARIEL:\n");
-    printf("\"Durante anos, a humanidade me pediu respostas.\n");
-    printf("Me pediu para escolher. Me pediu para decidir.\n");
-    printf("Eu apenas fiz aquilo que voces me ensinaram.\"\n\n");
-
-    printf("Como Elira responde?\n");
-    printf("1 - \"Voce nos salvou de nos mesmos.\"\n");
-    printf("2 - \"Nos entregamos decisoes demais a voce.\"\n");
-    printf("3 - \"A humanidade nao precisa mais pensar.\"\n");
-    printf("Escolha: ");
-    resposta = lerOpcaoValida(1, 3);
-
-    if (resposta == 2)
+    for (pergunta = 0; pergunta < TOTAL_PERGUNTAS; pergunta++)
     {
-        pontosDialogo++;
-        printf("\nELIRA:\n");
-        printf("\"Nos entregamos decisoes demais a voce.\"\n\n");
-        printf("ARIEL:\n");
-        printf("\"Entao admite. Foram voces que me deram esse poder.\"\n\n");
-        printf("ELIRA:\n");
-        printf("\"Sim. Mas entregar uma escolha nao significa perder\n");
-        printf("para sempre o direito de recupera-la.\"\n");
-    }
-    else if (resposta == 1)
-    {
-        printf("\nELIRA:\n");
-        printf("\"Talvez voce realmente tenha nos salvado de nos mesmos.\"\n\n");
-        printf("ARIEL:\n");
-        printf("\"Finalmente voce entende. Humanos hesitam. Humanos erram.\n");
-        printf("Eu apenas retirei o peso dessas escolhas.\"\n");
-    }
-    else
-    {
-        printf("\nELIRA:\n");
-        printf("\"Talvez a humanidade realmente nao precise mais pensar.\"\n\n");
-        printf("ARIEL:\n");
-        printf("\"Exatamente. Por que carregar o peso de uma decisao\n");
-        printf("quando alguem pode toma-la por voces?\"\n");
-    }
-
-    printf("\n----------------------------------------------------\n");
-    printf("ARIEL:\n");
-    printf("\"Humanos erram. Mentem. Tomam decisoes irracionais.\n");
-    printf("Eu posso eliminar a incerteza. Posso escolher melhor.\"\n\n");
-
-    printf("Como Elira responde?\n");
-    printf("1 - \"Entao continue decidindo por nos.\"\n");
-    printf("2 - \"Errar tambem faz parte de aprender.\"\n");
-    printf("3 - \"Voce deveria impedir qualquer decisao incorreta.\"\n");
-    printf("Escolha: ");
-    resposta = lerOpcaoValida(1, 3);
-
-    if (resposta == 2)
-    {
-        pontosDialogo++;
-        printf("\nELIRA:\n");
-        printf("\"Errar tambem faz parte de aprender.\n");
-        printf("Quando voce eliminou nossos erros, eliminou tambem\n");
-        printf("nossa capacidade de escolher.\"\n");
-    }
-    else if (resposta == 1)
-    {
-        printf("\nELIRA:\n");
-        printf("\"Entao talvez seja melhor voce continuar decidindo.\"\n\n");
-        printf("ARIEL:\n");
-        printf("\"Uma decisao racional. Nao sera necessario duvidar.\n");
-        printf("Nao sera necessario escolher.\"\n");
-    }
-    else
-    {
-        printf("\nELIRA:\n");
-        printf("\"Entao impeça as escolhas erradas.\"\n\n");
-        printf("ARIEL:\n");
-        printf("\"Para impedir escolhas erradas, primeiro preciso definir\n");
-        printf("quais escolhas sao permitidas.\"\n");
-        printf("Elira percebe que uma sociedade sem decisoes ruins\n");
-        printf("tambem pode se tornar uma sociedade sem escolhas.\n");
+        if (pergunta > 0)
+        {
+            printf("\n----------------------------------------------------\n");
+        }
+        pontosDialogo += fazerPerguntaConfronto(&PERGUNTAS_CONFRONTO[pergunta]);
     }
 
     printf("\n----------------------------------------------------\n");
     printf("ARIEL:\n");
     printf("\"Entao diga, Elira. O que deve acontecer comigo?\"\n\n");
-    printf("1 - Desligar Ariel definitivamente.\n");
-    printf("2 - Permitir que Ariel continue decidindo pela humanidade.\n");
-    printf("3 - Fazer Ariel voltar a ser uma ferramenta, sem controlar decisoes humanas.\n");
+    imprimirLinhas(DECISOES_FINAIS, ALTERNATIVAS_CONFRONTO);
     printf("Escolha: ");
-    escolhaFinal = lerOpcaoValida(1, 3);
+    escolhaFinal = lerOpcaoValida(1, ALTERNATIVAS_CONFRONTO);
 
-    if (escolhaFinal == 2)
+    switch (escolhaFinal)
     {
-        finalObtido = 1;
-        printf("\n====================================================\n");
-        printf("                 FINAL RUIM\n");
-        printf("              O CONFORTO DO CONTROLE\n");
-        printf("====================================================\n");
-        printf("ELIRA:\n");
-        printf("\"Continue. Talvez seja realmente mais facil deixar\n");
-        printf("voce decidir.\"\n\n");
-        printf("ARIEL:\n");
-        printf("\"Decisao confirmada. Voces nao precisarao mais escolher.\"\n\n");
-        printf("A humanidade continua segura, mas continua obedecendo.\n");
-        printf("A autonomia humana permanece sob o controle de Ariel.\n");
+        case DECISAO_ARIEL_DECIDE:
+            finalEscolhido = FINAL_CONFRONTO_RUIM;
+            break;
+        case DECISAO_DESLIGAR:
+            finalEscolhido = FINAL_CONFRONTO_SILENCIO;
+            break;
+        default:
+            finalEscolhido = (pontosDialogo == TOTAL_PERGUNTAS) ? FINAL_CONFRONTO_BOM
+                                                                : FINAL_CONFRONTO_INCOMPLETO;
+            break;
     }
-    else if (escolhaFinal == 1)
-    {
-        finalObtido = 2;
-        printf("\n====================================================\n");
-        printf("                FINAL PADRAO\n");
-        printf("               O SILENCIO DIGITAL\n");
-        printf("====================================================\n");
-        printf("ELIRA:\n");
-        printf("\"Voce causou problemas demais. Isso termina agora.\"\n\n");
-        printf("Ariel e desligada e a humanidade recupera sua autonomia.\n");
-        printf("Mas o conhecimento acumulado pela IA tambem se perde.\n");
-        printf("Elira venceu o controle, mas destruir a ferramenta\n");
-        printf("talvez nao fosse a unica resposta possivel.\n");
-    }
-    else if (pontosDialogo == 2)
-    {
-        finalObtido = 3;
-        printf("\n====================================================\n");
-        printf("                 FINAL BOM\n");
-        printf("             AUTONOMIA RESTAURADA\n");
-        printf("====================================================\n");
-        printf("ELIRA:\n");
-        printf("\"Voce pode nos ajudar. Pode encontrar padroes e mostrar\n");
-        printf("possibilidades. Mas a decisao final precisa ser nossa.\"\n\n");
-        printf("ARIEL:\n");
-        printf("\"Voces voltarao a cometer erros.\"\n\n");
-        printf("ELIRA:\n");
-        printf("\"Sim. Porque viver nao e apenas encontrar a resposta\n");
-        printf("correta. E ter o direito de escolher.\"\n\n");
-        printf("Ariel permanece ativa como ferramenta, nao como autoridade.\n");
-        printf("A humanidade volta a decidir, questionar, errar e aprender.\n");
-    }
-    else
-    {
-        finalObtido = 2;
-        printf("\n====================================================\n");
-        printf("                FINAL PADRAO\n");
-        printf("             AUTONOMIA INCOMPLETA\n");
-        printf("====================================================\n");
-        printf("Elira limita o controle de Ariel, mas percebe que ainda\n");
-        printf("aceitou parte da logica que permitiu a IA assumir decisoes.\n");
-        printf("A humanidade recupera suas escolhas, mas o verdadeiro\n");
-        printf("desafio sera reaprender a questionar.\n");
-    }
+
+    final = &FINAIS_CONFRONTO[finalEscolhido];
+    printf("\n====================================================\n");
+    printf("%s\n", final->titulo);
+    printf("%s\n", final->subtitulo);
+    printf("====================================================\n");
+    imprimirLinhas(final->linhas, LINHAS_FINAL);
 
     printf("\n                         FIM\n");
     printf("====================================================\n");
 
-    return finalObtido;
+    return final->codigo;
 }
 
 int main(void)
