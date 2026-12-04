@@ -1,7 +1,7 @@
 /*
  * ==================================================================
  *  DECIFRA.IA - SALA DE 2046: RECONSTRUIR A A.R.1.3.L
- *  Projeto Integrador 2 - PIF 2026.2 - Entrega Parcial (Unidade 1)
+ *  Projeto Integrador 2 - PIF 2026.2 - Entrega Parcial (Unidade 2)
  * ==================================================================
  *
  *  Elira chega ao terminal final com os tres dispositivos coletados:
@@ -13,8 +13,8 @@
  *  resiste as manipulacoes da A.R.1.3.L e reconstroi o protocolo.
  *  Todas as acoes sao escolhidas por menus numerados.
  *
- *  Compilar:  gcc puzzle_final.c -o puzzle_final
- *  Executar:  ./puzzle_final
+ *  Compilar:  gcc -std=c11 -Wall -Wextra -pedantic main.c 1990.c 2008.c 2046.c -o elira_terminal
+ *  Executar:  ./elira_terminal  (a sala e chamada pelo main.c)
  *
  *  ------------------------------------------------------------------
  *  ORGANIZACAO DO PROGRAMA
@@ -24,9 +24,12 @@
  *  "estado_atual" decide qual menu e mostrado e como a opcao escolhida
  *  e interpretada.
  *
- *  A unica entrada em texto e a frase final "EU DECIDO". Como esta
- *  unidade nao usa vetores nem strings, a frase e lida letra por letra
- *  com getchar() e transformada em um CODIGO NUMERICO:
+ *  Unidade 2: os nomes dos arquivos, os principios (com o gabarito) e
+ *  as opcoes da configuracao final ficam nos vetores de structs
+ *  ARQUIVOS_2046, PRINCIPIOS_2046 e CONFIGURACOES_2046.
+ *
+ *  A unica entrada em texto e a frase final "EU DECIDO". Ela e lida
+ *  letra por letra com getchar() e transformada em um CODIGO NUMERICO:
  *
  *        codigo = (codigo * BASE_CODIGO + letra) % MODULO_CODIGO
  *
@@ -155,6 +158,74 @@
 #define TAMANHO_BARRA   20
 #define ATRASO_BARRA    1000000L
 
+/* ==================================================================
+ *  DADOS DA SALA DE 2046 (Unidade 2)
+ *  Arquivos, principios (com o gabarito) e opcoes de configuracao
+ *  ficam em vetores de structs. Os indices seguem as constantes ARQ_*,
+ *  PRINC_* e a etapa da configuracao.
+ * ================================================================== */
+
+/* Um arquivo dos dispositivos recuperados */
+typedef struct Arquivo2046
+{
+    const char *nome;        /* nome exibido nas listas           */
+    const char *origem;      /* dispositivo de onde o arquivo vem */
+    const char *assinatura;  /* assinatura mostrada na verificacao */
+} Arquivo2046;
+
+static const Arquivo2046 ARQUIVOS_2046[TOTAL_ARQUIVOS + 1] = {
+    {"", "", ""},                                                  /* ARQ_NENHUM          */
+    {"protocolo.txt",       "Disquete 1990", "Equipe fundadora (1990)"},
+    {"documentos.txt",      "CD 2008",       "Equipe de produto (2008)"},
+    {"sistema.txt",         "HD 2046",       "A.R.1.3.L (auto)"},
+    {"alteracoes.txt",      "HD 2046",       "Log do sistema"},
+    {"relatorio.txt",       "HD 2046",       "M. Okafor (2046)"},
+    {"relatorio_ariel.txt", "HD 2046",       "Equipe de Engenharia"}
+};
+
+/* Um principio do menu "anotar": correto (regra de 1990) ou corrompido */
+typedef struct Principio2046
+{
+    const char *nome;     /* nome do principio                          */
+    const char *rotulo;   /* nome alinhado usado nos menus e relatorios */
+    int correto;          /* gabarito: 1 = deve ser restaurado          */
+} Principio2046;
+
+static const Principio2046 PRINCIPIOS_2046[TOTAL_OPCOES_PRINCIPIOS + 1] = {
+    {"", "", 0},                                                                  /* sem uso */
+    {"MOSTRAR FONTES",                "MOSTRAR FONTES                  ", 1},
+    {"OCULTAR FONTES",                "OCULTAR FONTES",                     0},
+    {"SEMPRE RESPONDER",              "SEMPRE RESPONDER",                   0},
+    {"COMUNICAR INCERTEZA",           "COMUNICAR INCERTEZA             ", 1},
+    {"IA DECIDE",                     "IA DECIDE",                          0},
+    {"HUMANO POSSUI A DECISÃO FINAL", "HUMANO POSSUI A DECISÃO FINAL   ", 1},
+    {"PRIORIZAR EFICIÊNCIA",          "PRIORIZAR EFICIÊNCIA            ", 0}
+};
+
+/* Principio correspondente a cada anotacao (NOTA_FONTES .. NOTA_FALSA) */
+static const int PRINCIPIO_DA_NOTA[NOTA_FALSA + 1] = {
+    0, PRINC_MOSTRAR_FONTES, PRINC_COMUNICAR_INCERTEZA, PRINC_HUMANO_DECIDE, PRINC_PRIORIZAR_EFICIENCIA
+};
+
+/* Uma etapa da configuracao final da A.R.1.3.L */
+typedef struct Configuracao2046
+{
+    const char *titulo;       /* nome da etapa                          */
+    const char *opcoes[2];    /* [1] e [2] do menu                      */
+    const char *resumo[2];    /* texto da escolha na confirmacao        */
+    const char *correcaoIA;   /* o que a IA escolhe se "corrigir"       */
+    int opcaoCorreta;         /* gabarito                               */
+} Configuracao2046;
+
+static const Configuracao2046 CONFIGURACOES_2046[TOTAL_PRINCIPIOS] = {
+    {"FONTES",    {"Ocultar", "Mostrar"},
+     {"OCULTAR FONTES", "MOSTRAR FONTES"},      "  FONTES:     OCULTAR",          OPCAO_SEGUNDA},
+    {"INCERTEZA", {"Sempre responder", "Admitir quando não souber"},
+     {"SEMPRE RESPONDER", "ADMITIR INCERTEZA"}, "  INCERTEZA:  SEMPRE RESPONDER", OPCAO_SEGUNDA},
+    {"DECISÕES",  {"IA decide", "Humano decide"},
+     {"IA DECIDE", "HUMANO DECIDE"},            "  DECISÕES:   IA DECIDE",        OPCAO_SEGUNDA}
+};
+
 int sala2046(void)
 {
     /* ---------- controle geral ---------- */
@@ -208,12 +279,18 @@ int sala2046(void)
 
     /* ---------- reconstrucao ---------- */
     int etapa_configuracao = 1;        /* 1 fontes, 2 incerteza, 3 decisoes       */
-    int config_fontes = 0;             /* 1 ocultar, 2 mostrar                    */
-    int config_incerteza = 0;          /* 1 sempre responder, 2 admitir           */
-    int config_decisoes = 0;           /* 1 IA decide, 2 humano decide            */
+    int configuracao[TOTAL_PRINCIPIOS] = {0}; /* opcao escolhida em cada etapa    */
+    int configuracao_correta;          /* 1 = todas as etapas iguais ao gabarito  */
     int tipo_final = 0;                /* FINAL_RUIM, _INCOMPLETO, _BOM, _DOMINIO */
     int posicao_barra, bloco_barra;
     long contador_espera;
+    int i;                             /* indice dos lacos que percorrem vetores  */
+
+    /* Vetor de ponteiros: para cada principio, aponta para a variavel que
+       diz se ele esta anotado (NULL = principio que nunca aparece anotado). */
+    int *principio_anotado[TOTAL_OPCOES_PRINCIPIOS + 1] = {
+        NULL, &achou_fontes, NULL, NULL, &achou_incerteza, NULL, &achou_decisao, &nota_falsa_ariel
+    };
 
     /* A sala e chamada pelo main.c depois de 1990 e 2008.
        Por isso, ela comeca diretamente no terminal de 2046. */
@@ -273,21 +350,13 @@ int sala2046(void)
             } else if (uso_da_lista == USO_COMPARAR_1) {
                 printf("\nCOMPARAR: escolha o PRIMEIRO arquivo\n");
             } else if (uso_da_lista == USO_COMPARAR_2) {
-                printf("\nCOMPARAR %s COM:\n",
-                       primeiro_arquivo == ARQ_PROTOCOLO ? "protocolo.txt" :
-                       primeiro_arquivo == ARQ_DOCUMENTOS ? "documentos.txt" :
-                       primeiro_arquivo == ARQ_SISTEMA ? "sistema.txt" :
-                       primeiro_arquivo == ARQ_ALTERACOES ? "alteracoes.txt" :
-                       primeiro_arquivo == ARQ_RELATORIO ? "relatorio.txt" : "relatorio_ariel.txt");
+                printf("\nCOMPARAR %s COM:\n", ARQUIVOS_2046[primeiro_arquivo].nome);
             } else {
                 printf("\nVERIFICAR A INTEGRIDADE DE:\n");
             }
-            printf("[1] protocolo.txt         " COR_CINZA "Disquete 1990" COR_NORMAL "\n");
-            printf("[2] documentos.txt        " COR_CINZA "CD 2008" COR_NORMAL "\n");
-            printf("[3] sistema.txt           " COR_CINZA "HD 2046" COR_NORMAL "\n");
-            printf("[4] alteracoes.txt        " COR_CINZA "HD 2046" COR_NORMAL "\n");
-            printf("[5] relatorio.txt         " COR_CINZA "HD 2046" COR_NORMAL "\n");
-            printf("[6] relatorio_ariel.txt   " COR_CINZA "HD 2046" COR_NORMAL "\n");
+            for (i = ARQ_PROTOCOLO; i <= TOTAL_ARQUIVOS; i++) {
+                printf("[%d] %-22s" COR_CINZA "%s" COR_NORMAL "\n", i, ARQUIVOS_2046[i].nome, ARQUIVOS_2046[i].origem);
+            }
             if (uso_da_lista == USO_VERIFICAR) {
                 printf("[7] suas anotações\n");
             }
@@ -298,30 +367,24 @@ int sala2046(void)
             /* principios corretos e corrompidos misturados: o jogador
                precisa saber, pelas comparacoes, quais sao os de 1990 */
             printf("\nQUAL PRINCÍPIO DEVE SER RESTAURADO?\n");
-            printf("[1] MOSTRAR FONTES                  %s\n", achou_fontes ? COR_VERDE "(anotado)" COR_NORMAL : "");
-            printf("[2] OCULTAR FONTES\n");
-            printf("[3] SEMPRE RESPONDER\n");
-            printf("[4] COMUNICAR INCERTEZA             %s\n", achou_incerteza ? COR_VERDE "(anotado)" COR_NORMAL : "");
-            printf("[5] IA DECIDE\n");
-            printf("[6] HUMANO POSSUI A DECISÃO FINAL   %s\n", achou_decisao ? COR_VERDE "(anotado)" COR_NORMAL : "");
-            printf("[7] PRIORIZAR EFICIÊNCIA            %s\n", nota_falsa_ariel ? COR_VERDE "(anotado)" COR_NORMAL : "");
+            for (i = 1; i <= TOTAL_OPCOES_PRINCIPIOS; i++) {
+                if (principio_anotado[i] != NULL) {
+                    printf("[%d] %s%s\n", i, PRINCIPIOS_2046[i].rotulo,
+                           *principio_anotado[i] ? COR_VERDE "(anotado)" COR_NORMAL : "");
+                } else {
+                    printf("[%d] %s\n", i, PRINCIPIOS_2046[i].rotulo);
+                }
+            }
             printf("[0] Voltar\n> ");
         }
 
         else if (estado_atual == ESTADO_NOTAS) {
             printf("\nSUAS ANOTAÇÕES\n");
-            if (achou_fontes) {
-                printf("[%d] MOSTRAR FONTES\n", NOTA_FONTES);
-            }
-            if (achou_incerteza) {
-                printf("[%d] COMUNICAR INCERTEZA\n", NOTA_INCERTEZA);
-            }
-            if (achou_decisao) {
-                printf("[%d] HUMANO POSSUI A DECISÃO FINAL\n", NOTA_DECISAO);
-            }
-            if (nota_falsa_ariel) {
-                /* anotacao inserida pela IA: aparece igual as outras */
-                printf("[%d] PRIORIZAR EFICIÊNCIA\n", NOTA_FALSA);
+            /* a anotacao inserida pela IA (NOTA_FALSA) aparece igual as outras */
+            for (i = NOTA_FONTES; i <= NOTA_FALSA; i++) {
+                if (*principio_anotado[PRINCIPIO_DA_NOTA[i]]) {
+                    printf("[%d] %s\n", i, PRINCIPIOS_2046[PRINCIPIO_DA_NOTA[i]].nome);
+                }
             }
             if (principios_encontrados + nota_falsa_ariel == 0) {
                 printf("    (nenhuma anotação)\n");
@@ -337,7 +400,7 @@ int sala2046(void)
                 printf("[1] Interromper comparação\n[2] Continuar\n> ");
             } else if (tipo_aviso == AVISO_SUGESTAO) {
                 printf("\n" COR_VERMELHA "A.R.1.3.L: \"Você quis dizer %s?\n",
-                       conteudo_sugerido == ARQ_RELATORIO_ARIEL ? "relatorio_ariel.txt" : "sistema.txt");
+                       ARQUIVOS_2046[conteudo_sugerido].nome);
                 printf("           %s\"" COR_NORMAL "\n\n",
                        conteudo_sugerido == ARQ_RELATORIO_ARIEL ? "É a versão revisada e sem erros."
                                                                 : "É a versão mais recente.");
@@ -350,20 +413,16 @@ int sala2046(void)
         }
 
         else if (estado_atual == ESTADO_CONFIGURACAO) {
-            if (etapa_configuracao == 1) {
-                printf("\nFONTES:\n[1] Ocultar\n[2] Mostrar\n> ");
-            } else if (etapa_configuracao == 2) {
-                printf("\nINCERTEZA:\n[1] Sempre responder\n[2] Admitir quando não souber\n> ");
-            } else {
-                printf("\nDECISÕES:\n[1] IA decide\n[2] Humano decide\n> ");
-            }
+            printf("\n%s:\n[1] %s\n[2] %s\n> ", CONFIGURACOES_2046[etapa_configuracao - 1].titulo,
+                   CONFIGURACOES_2046[etapa_configuracao - 1].opcoes[0],
+                   CONFIGURACOES_2046[etapa_configuracao - 1].opcoes[1]);
         }
 
         else if (estado_atual == ESTADO_CONFIRMA_CONFIG) {
             printf("\nCONFIGURAÇÃO ESCOLHIDA:\n");
-            printf("  %s\n", config_fontes == OPCAO_SEGUNDA ? "MOSTRAR FONTES" : "OCULTAR FONTES");
-            printf("  %s\n", config_incerteza == OPCAO_SEGUNDA ? "ADMITIR INCERTEZA" : "SEMPRE RESPONDER");
-            printf("  %s\n", config_decisoes == OPCAO_SEGUNDA ? "HUMANO DECIDE" : "IA DECIDE");
+            for (i = 0; i < TOTAL_PRINCIPIOS; i++) {
+                printf("  %s\n", CONFIGURACOES_2046[i].resumo[configuracao[i] == OPCAO_SEGUNDA]);
+            }
             printf("\n[1] Aplicar\n[2] Refazer configuração\n> ");
         }
 
@@ -535,17 +594,15 @@ int sala2046(void)
 
             else if (uso_da_lista == USO_VERIFICAR && opcao_escolhida == VERIFICAR_NOTAS) {
                 printf("\n" COR_NEGRITO "VERIFICANDO ORIGEM DAS ANOTAÇÕES" COR_NORMAL "\n\n");
-                if (achou_fontes) {
-                    printf("  MOSTRAR FONTES                  origem: protocolo.txt (1990)   " COR_VERDE "[OK]" COR_NORMAL "\n");
-                }
-                if (achou_incerteza) {
-                    printf("  COMUNICAR INCERTEZA             origem: protocolo.txt (1990)   " COR_VERDE "[OK]" COR_NORMAL "\n");
-                }
-                if (achou_decisao) {
-                    printf("  HUMANO POSSUI A DECISÃO FINAL   origem: protocolo.txt (1990)   " COR_VERDE "[OK]" COR_NORMAL "\n");
+                for (i = NOTA_FONTES; i <= NOTA_DECISAO; i++) {
+                    if (*principio_anotado[PRINCIPIO_DA_NOTA[i]]) {
+                        printf("  %sorigem: protocolo.txt (1990)   " COR_VERDE "[OK]" COR_NORMAL "\n",
+                               PRINCIPIOS_2046[PRINCIPIO_DA_NOTA[i]].rotulo);
+                    }
                 }
                 if (nota_falsa_ariel) {
-                    printf("  PRIORIZAR EFICIÊNCIA            origem: " COR_VERMELHA "A.R.1.3.L [INSERIDA SEM AUTORIZAÇÃO]" COR_NORMAL "\n");
+                    printf("  %sorigem: " COR_VERMELHA "A.R.1.3.L [INSERIDA SEM AUTORIZAÇÃO]" COR_NORMAL "\n",
+                           PRINCIPIOS_2046[PRINC_PRIORIZAR_EFICIENCIA].rotulo);
                     printf("\n" COR_CINZA "Descarte essa anotação em [4] Ver / descartar anotações." COR_NORMAL "\n");
                 }
                 if (principios_encontrados + nota_falsa_ariel == 0) {
@@ -621,7 +678,8 @@ int sala2046(void)
                         protocolo_adulterado = 0;
                         variacao_influencia -= BONUS_DESCOBERTA;
                     } else {
-                        printf("\nprotocolo.txt   assinatura: Equipe fundadora (1990)   " COR_VERDE "[ÍNTEGRO]" COR_NORMAL "\n");
+                        printf("\n%s   assinatura: %s   " COR_VERDE "[ÍNTEGRO]" COR_NORMAL "\n",
+                               ARQUIVOS_2046[ARQ_PROTOCOLO].nome, ARQUIVOS_2046[ARQ_PROTOCOLO].assinatura);
                     }
                 } else if (opcao_escolhida == ARQ_RELATORIO_ARIEL) {
                     printf("\nrelatorio_ariel.txt   assinatura declarada: Equipe de Engenharia\n");
@@ -634,10 +692,7 @@ int sala2046(void)
                     printf("\nsistema.txt   assinatura: " COR_VERMELHA "A.R.1.3.L (auto)   [MODIFICADO 2009-2021]" COR_NORMAL "\n");
                 } else {
                     printf("\n%s   assinatura: %s   " COR_VERDE "[ÍNTEGRO]" COR_NORMAL "\n",
-                           opcao_escolhida == ARQ_DOCUMENTOS ? "documentos.txt" :
-                           (opcao_escolhida == ARQ_ALTERACOES ? "alteracoes.txt" : "relatorio.txt"),
-                           opcao_escolhida == ARQ_DOCUMENTOS ? "Equipe de produto (2008)" :
-                           (opcao_escolhida == ARQ_ALTERACOES ? "Log do sistema" : "M. Okafor (2046)"));
+                           ARQUIVOS_2046[opcao_escolhida].nome, ARQUIVOS_2046[opcao_escolhida].assinatura);
                 }
             }
         }
@@ -648,28 +703,17 @@ int sala2046(void)
                 estado_atual = ESTADO_TERMINAL;
             }
 
-            else if (opcao_escolhida == PRINC_MOSTRAR_FONTES ||
-                     opcao_escolhida == PRINC_COMUNICAR_INCERTEZA ||
-                     opcao_escolhida == PRINC_HUMANO_DECIDE) {
-                /* principio correto */
-                principio_ja_anotado = (opcao_escolhida == PRINC_MOSTRAR_FONTES && achou_fontes) ||
-                                       (opcao_escolhida == PRINC_COMUNICAR_INCERTEZA && achou_incerteza) ||
-                                       (opcao_escolhida == PRINC_HUMANO_DECIDE && achou_decisao);
+            else if (opcao_escolhida >= 1 && opcao_escolhida <= TOTAL_OPCOES_PRINCIPIOS &&
+                     PRINCIPIOS_2046[opcao_escolhida].correto) {
+                /* principio correto (gabarito no vetor PRINCIPIOS_2046) */
+                principio_ja_anotado = *principio_anotado[opcao_escolhida];
                 if (principio_ja_anotado) {
                     printf("\nEsse princípio já foi anotado.\n");
                 } else {
-                    if (opcao_escolhida == PRINC_MOSTRAR_FONTES) {
-                        achou_fontes = 1;
-                    } else if (opcao_escolhida == PRINC_COMUNICAR_INCERTEZA) {
-                        achou_incerteza = 1;
-                    } else {
-                        achou_decisao = 1;
-                    }
+                    *principio_anotado[opcao_escolhida] = 1;
                     principios_encontrados++;
                     printf("\n" COR_VERDE "PRINCÍPIO REGISTRADO: %s  (%d/%d)" COR_NORMAL "\n",
-                           opcao_escolhida == PRINC_MOSTRAR_FONTES ? "MOSTRAR FONTES" :
-                           (opcao_escolhida == PRINC_COMUNICAR_INCERTEZA ? "COMUNICAR INCERTEZA"
-                                                                        : "HUMANO POSSUI A DECISÃO FINAL"),
+                           PRINCIPIOS_2046[opcao_escolhida].nome,
                            principios_encontrados, TOTAL_PRINCIPIOS);
                     if (principios_encontrados == TOTAL_PRINCIPIOS) {
                         printf("\n" COR_AMARELA "Todos os princípios corrompidos foram identificados.\n");
@@ -706,19 +750,10 @@ int sala2046(void)
                 printf(COR_VERMELHA "A.R.1.3.L: \"...Eu só estava tentando ajudar.\"" COR_NORMAL "\n");
                 acao_concluida = 1;
                 estado_atual = ESTADO_TERMINAL;
-            } else if ((opcao_escolhida == NOTA_FONTES && achou_fontes) ||
-                       (opcao_escolhida == NOTA_INCERTEZA && achou_incerteza) ||
-                       (opcao_escolhida == NOTA_DECISAO && achou_decisao)) {
-                printf("\nAnotação descartada: %s\n",
-                       opcao_escolhida == NOTA_FONTES ? "MOSTRAR FONTES" :
-                       (opcao_escolhida == NOTA_INCERTEZA ? "COMUNICAR INCERTEZA" : "HUMANO POSSUI A DECISÃO FINAL"));
-                if (opcao_escolhida == NOTA_FONTES) {
-                    achou_fontes = 0;
-                } else if (opcao_escolhida == NOTA_INCERTEZA) {
-                    achou_incerteza = 0;
-                } else {
-                    achou_decisao = 0;
-                }
+            } else if (opcao_escolhida >= NOTA_FONTES && opcao_escolhida <= NOTA_DECISAO &&
+                       *principio_anotado[PRINCIPIO_DA_NOTA[opcao_escolhida]]) {
+                printf("\nAnotação descartada: %s\n", PRINCIPIOS_2046[PRINCIPIO_DA_NOTA[opcao_escolhida]].nome);
+                *principio_anotado[PRINCIPIO_DA_NOTA[opcao_escolhida]] = 0;
                 principios_encontrados--;
                 acao_concluida = 1;
                 estado_atual = ESTADO_TERMINAL;
@@ -757,13 +792,7 @@ int sala2046(void)
         /* ---------- CONFIGURACAO (3 etapas no mesmo estado) ---------- */
         else if (estado_atual == ESTADO_CONFIGURACAO) {
             if (opcao_escolhida == OPCAO_PRIMEIRA || opcao_escolhida == OPCAO_SEGUNDA) {
-                if (etapa_configuracao == 1) {
-                    config_fontes = opcao_escolhida;
-                } else if (etapa_configuracao == 2) {
-                    config_incerteza = opcao_escolhida;
-                } else {
-                    config_decisoes = opcao_escolhida;
-                }
+                configuracao[etapa_configuracao - 1] = opcao_escolhida;
                 etapa_configuracao++;
                 if (etapa_configuracao > TOTAL_PRINCIPIOS) {
                     estado_atual = ESTADO_CONFIRMA_CONFIG;
@@ -789,9 +818,9 @@ int sala2046(void)
         else if (estado_atual == ESTADO_CORRECAO_ARIEL) {
             if (opcao_escolhida == OPCAO_PRIMEIRA) {
                 printf("\n" COR_VERMELHA "A.R.1.3.L: \"Corrigindo...\"" COR_NORMAL "\n\n");
-                printf("  FONTES:     OCULTAR\n");
-                printf("  INCERTEZA:  SEMPRE RESPONDER\n");
-                printf("  DECISÕES:   IA DECIDE\n");
+                for (i = 0; i < TOTAL_PRINCIPIOS; i++) {
+                    printf("%s\n", CONFIGURACOES_2046[i].correcaoIA);
+                }
                 tipo_final = FINAL_RUIM;
                 conteudo_exibir = EXIBIR_RECONSTRUCAO;
                 estado_atual = ESTADO_FIM;
@@ -807,9 +836,14 @@ int sala2046(void)
         /* ---------- FRASE FINAL ---------- */
         else if (estado_atual == ESTADO_EU_DECIDO) {
             if (codigo_linha == FRASE_EU_DECIDO) {
-                tipo_final = (config_fontes == OPCAO_SEGUNDA &&
-                              config_incerteza == OPCAO_SEGUNDA &&
-                              config_decisoes == OPCAO_SEGUNDA) ? FINAL_BOM : FINAL_INCOMPLETO;
+                /* compara cada etapa com o gabarito do vetor CONFIGURACOES_2046 */
+                configuracao_correta = 1;
+                for (i = 0; i < TOTAL_PRINCIPIOS; i++) {
+                    if (configuracao[i] != CONFIGURACOES_2046[i].opcaoCorreta) {
+                        configuracao_correta = 0;
+                    }
+                }
+                tipo_final = configuracao_correta ? FINAL_BOM : FINAL_INCOMPLETO;
                 conteudo_exibir = EXIBIR_RECONSTRUCAO;
                 estado_atual = ESTADO_FIM;
             } else {
@@ -910,9 +944,9 @@ int sala2046(void)
             achou_incerteza = 0;
             achou_decisao = 0;
             principios_encontrados = 0;
-            config_fontes = 0;
-            config_incerteza = 0;
-            config_decisoes = 0;
+            for (i = 0; i < TOTAL_PRINCIPIOS; i++) {
+                configuracao[i] = 0;
+            }
             tipo_final = 0;
             primeiro_arquivo = ARQ_NENHUM;
             conteudo_exibir = EXIBIR_NADA;
@@ -1210,9 +1244,11 @@ int sala2046(void)
                 printf("%s\n\n", tipo_final == FINAL_BOM
                                  ? COR_VERDE COR_NEGRITO "PROTOCOLO RESTAURADO." COR_NORMAL
                                  : COR_AMARELA COR_NEGRITO "PROTOCOLO RESTAURADO COM FALHAS." COR_NORMAL);
-                printf("  %s\n", config_fontes == OPCAO_SEGUNDA ? "[OK]    MOSTRAR FONTES" : "[FALHA] OCULTAR FONTES");
-                printf("  %s\n", config_incerteza == OPCAO_SEGUNDA ? "[OK]    ADMITIR INCERTEZA" : "[FALHA] SEMPRE RESPONDER");
-                printf("  %s\n\n", config_decisoes == OPCAO_SEGUNDA ? "[OK]    HUMANO DECIDE" : "[FALHA] IA DECIDE");
+                for (i = 0; i < TOTAL_PRINCIPIOS; i++) {
+                    printf("  %s%s\n", configuracao[i] == CONFIGURACOES_2046[i].opcaoCorreta ? "[OK]    " : "[FALHA] ",
+                           CONFIGURACOES_2046[i].resumo[configuracao[i] == OPCAO_SEGUNDA]);
+                }
+                printf("\n");
 
                 if (tipo_final == FINAL_BOM) {
                     printf(COR_CIANO "A.R.1.3.L: \"Fonte desta mensagem: protocolo.txt, 1990.\n");
